@@ -3,7 +3,7 @@
 The isolated, agent-controlled browser: navigation, agent control, approvals, downloads, settings, and annotations as a follow-up.
 
 - Status: Draft
-- Last updated: 2026-11-29
+- Last updated: 2026-12-04
 - Drafted by: @akramcodez
 
 ## Purpose
@@ -34,6 +34,24 @@ A user-visible preview for a running application or a reference page. The user c
 | BRW-18 | Nanocoder's built-in `browser` tool stays available beside the in-app browser, under Nanocoder's own approvals. The public-site rules (`BRW-03`, `BRW-16`) cover the in-app browser only, and a desktop setting turns Nanocoder's browser off for a session. | Decided (`DEC-48`); released in Nanocoder 1.32.0; built in phase 3.10, off by default |
 | BRW-19 | Annotations: select an element or region, record URL, viewport, selector or rectangle and comment, send to chat. User-authored annotations work even with agent control off. | Decided as a follow-up, not v1 ([whitepaper][wp-browser]) |
 | BRW-20 | Pages that need the user's regular profile open externally without agent control. | Decided ([whitepaper][wp-browser-sec]). Met by the user's "open outside" (`BRW-09`); no agent tool opens a page outside the app |
+
+## Find in the current page
+
+When the native page has focus, the main process intercepts the plain platform
+Find chord (`Cmd+F` on macOS, `Ctrl+F` elsewhere). The same chord in browser
+chrome uses the workspace shortcut handler. The inline bar sits above the
+native viewport and takes focus while the page stays visible. Enter and
+Shift+Enter move through matches. Escape stops the search, clears highlights
+and returns focus to the native page. This extends `BRW-02` in [#75](https://github.com/Nano-Collective/nanocoder-desktop/issues/75).
+
+Main resolves the visible page of the active project and checks the page's
+opaque target on each request. The query is limited to 256 UTF-16 code units.
+Results carry a request ID, match count and active match ordinal, bounded at
+100,000. The bar shows `100,000+` at that limit. Navigation, hiding the
+viewport, project or profile switches, closure and disposal revoke the
+previous target and clear its search. The renderer drops results for any
+other project, target or request.
+Queries and results are kept in memory for the current search.
 
 ## Adapter transport
 

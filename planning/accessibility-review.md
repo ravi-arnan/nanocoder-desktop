@@ -1,7 +1,7 @@
 # Accessibility review (phase 4.9)
 
 - Status: Draft
-- Last updated: 2026-11-25
+- Last updated: 2026-12-04
 - Drafted by: @akramcodez
 
 The keyboard and assistive technology review of chat, files, review, terminal and browser: what is proved by an automated test, what only a person with a screen reader can prove, and what the review found. The rules are `A11Y-01` to `A11Y-06` in [`testing-strategy.md`](testing-strategy.md#accessibility-targets), with `CHAT-18`, `FILE-11` and `TERM-11` for the areas.
@@ -20,6 +20,14 @@ Test paths start with `e2e/` unless they are under `source/`. The new sweep is `
 | Dialogs | Escape closes each; palette arrows traverse active threads, archived threads and actions without a trap | Palette, shortcuts, projects and thread actions return focus to their opener (`accessibility.e2e.ts`, `cross-dialog-focus.e2e.ts`, `palette-focus-editing.e2e.ts`); opening a thread returns focus to its composer or conversation region (`palette-threads.e2e.ts`) | The palette combobox exposes one active descendant and each grouped result exposes selected, current-thread and unavailable state (`palette-threads.e2e.ts`) |
 
 `A11Y-04` and `A11Y-05` (announcements, and streaming at a polite rate) are proved for chat by `stream-announcements.e2e.ts` and `stream-announcements.spec.ts`: a clock-injected live region, one persistent polite node, no focus move, failure and cancellation distinct. They are not proved for what a real screen reader says, which is the manual protocol below.
+
+For Find (`A11Y-01` to `A11Y-03`), `terminal.e2e.ts` and `browser.e2e.ts`
+exercise the named searchboxes, focus on open, Enter and Shift+Enter, and
+Escape returning focus to the terminal input or native page. The shared bar
+announces the match count or no-match result in a polite live region. Confirm
+that announcement and the focus hand-off with each platform's screen reader
+using fake terminal output and a disposable localhost page. Run the native
+page focus test with `NANOCODER_E2E_VISIBLE=1 pnpm test:e2e e2e/browser.e2e.ts -g 'native page Find'`.
 
 Each check was shown to fail when it should. The sweep has failing examples (an unnamed button and text field, a positive tab index, an empty area) and the live-page tests inject those violations and require them to be reported. A pass therefore means the areas were reached and inspected.
 

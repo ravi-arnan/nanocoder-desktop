@@ -36,6 +36,7 @@ const snapshot = (
 	projectId: 'p1',
 	sequence: 1,
 	status: 'closed',
+	findTarget: null,
 	url: null,
 	title: null,
 	origin: null,
@@ -550,7 +551,7 @@ test('shortcuts starts with the shared bindings', t => {
 	for (const [label, keys] of [
 		['command palette', '⌘K'],
 		['new thread', '⌘N'],
-		['find in conversation or open diff', '⌘F'],
+		['find in focused panel or conversation', '⌘F'],
 		['go to file', '⌘P'],
 		['send message', 'Enter'],
 		['insert a newline', 'Shift+Enter'],

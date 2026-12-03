@@ -476,7 +476,13 @@ export function OverlayProvider({
 			} else if (modifier && !event.altKey && !event.shiftKey && key === 'n') {
 				event.preventDefault();
 				if (!dialog.current?.open) runNewThread();
-			} else if (modifier && !event.altKey && !event.shiftKey && key === 'f') {
+			} else if (
+				modifier &&
+				!(event.ctrlKey && event.metaKey) &&
+				!event.altKey &&
+				!event.shiftKey &&
+				key === 'f'
+			) {
 				if (latestHooks.current.onFind?.(event, dialog.current?.open === true))
 					event.preventDefault();
 			} else if (modifier && !event.altKey && !event.shiftKey && key === 'p') {

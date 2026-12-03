@@ -16,7 +16,7 @@ export function ShortcutsList({mac}: {mac: boolean}) {
 			<ShortcutRow label="command palette" keys={<kbd>{`${modifier}K`}</kbd>} />
 			<ShortcutRow label="new thread" keys={<kbd>{`${modifier}N`}</kbd>} />
 			<ShortcutRow
-				label="find in conversation or open diff"
+				label="find in focused panel or conversation"
 				keys={<kbd>{`${modifier}F`}</kbd>}
 			/>
 			<ShortcutRow label="go to file" keys={<kbd>{`${modifier}P`}</kbd>} />

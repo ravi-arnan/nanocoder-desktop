@@ -5,6 +5,7 @@ import {
 	session,
 	shell,
 	WebContentsView,
+	webContents,
 } from 'electron';
 import type {
 	BrowserViewHandle,
@@ -12,6 +13,7 @@ import type {
 	BrowserViewLaunch,
 } from '@/main/browser/browser-service';
 import {createExternalOpener} from '@/main/browser/external';
+import {nativeBrowserShortcut} from '@/main/browser/native-shortcuts';
 import {denyBrowserPermissions} from '@/main/browser/profile';
 import {fromView} from '@/main/browser/request-owner';
 
@@ -69,6 +71,13 @@ export function createElectronViewFactory(
 		denyBrowserPermissions(partition);
 		const view = new WebContentsView({webPreferences: launch.preferences});
 		const contents = view.webContents;
+		const visible = () =>
+			!contents.isDestroyed() &&
+			view.getVisible() &&
+			!window.isDestroyed() &&
+			window.contentView.children.includes(view) &&
+			host() === window &&
+			!window.webContents.isDestroyed();
 		contents.setWindowOpenHandler(details => {
 			hooks.popup(details.url);
 			return {action: 'deny'};
@@ -83,21 +92,40 @@ export function createElectronViewFactory(
 		};
 		contents.on('will-navigate', guard);
 		contents.on('will-redirect', guard);
-		const page = () =>
-			hooks.navigated({
-				url: contents.getURL(),
-				title: contents.getTitle(),
-				canGoBack: contents.navigationHistory.canGoBack(),
-				canGoForward: contents.navigationHistory.canGoForward(),
-			});
-		contents.on('did-navigate', page);
-		contents.on('did-navigate-in-page', page);
-		contents.on('page-title-updated', page);
+		const page = (didNavigate: boolean) =>
+			hooks.navigated(
+				{
+					url: contents.getURL(),
+					title: contents.getTitle(),
+					canGoBack: contents.navigationHistory.canGoBack(),
+					canGoForward: contents.navigationHistory.canGoForward(),
+				},
+				didNavigate,
+			);
+		contents.on('did-navigate', () => page(true));
+		contents.on('did-navigate-in-page', (_event, _url, isMainFrame) => {
+			if (isMainFrame) page(true);
+		});
+		contents.on('page-title-updated', () => page(false));
 		contents.on('did-start-loading', () => hooks.loading(true));
 		contents.on('did-stop-loading', () => hooks.loading(false));
+		contents.on('found-in-page', (_event, result) => hooks.foundInPage(result));
+		contents.on('before-input-event', (event, input) => {
+			if (
+				nativeBrowserShortcut(input, process.platform) !== 'find' ||
+				!visible() ||
+				webContents.getFocusedWebContents() !== contents ||
+				!hooks.openFind()
+			)
+				return;
+			event.preventDefault();
+			window.webContents.focus();
+		});
 		contents.on('did-fail-load', (_event, code, _text, _url, isMainFrame) => {
 			if (isMainFrame && code !== ERR_ABORTED) hooks.failed();
 		});
+		contents.on('render-process-gone', () => hooks.failed());
+		contents.on('destroyed', () => hooks.failed());
 		const onDownload = (
 			_event: unknown,
 			item: Electron.DownloadItem,
@@ -191,6 +219,20 @@ export function createElectronViewFactory(
 			setBounds: bounds => {
 				if (bounds) view.setBounds(bounds);
 				view.setVisible(bounds !== null);
+			},
+			find: (query, action) => {
+				if (!visible()) throw new Error('The browser view is unavailable');
+				return contents.findInPage(query, {
+					findNext: action === 'start',
+					forward: action !== 'previous',
+				});
+			},
+			stopFind: () => {
+				if (!contents.isDestroyed()) contents.stopFindInPage('clearSelection');
+			},
+			focusPage: () => {
+				if (!visible()) throw new Error('The browser view is unavailable');
+				contents.focus();
 			},
 			driver: {
 				run: code =>
